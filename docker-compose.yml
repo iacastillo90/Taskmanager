@@ -1,0 +1,95 @@
+services:
+  # Servicio MySQL - Base de Datos
+  mysql:
+    image: mysql:8.0.40
+    container_name: taskmanager-mysql
+    restart: unless-stopped
+    platform: linux/amd64
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_NAME:-taskmanager_pro}
+      MYSQL_USER: ${DB_USER:-taskuser}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-taskpass}
+      MYSQL_CHARACTER_SET_SERVER: utf8mb4
+      MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
+    ports:
+      - "${DB_PORT:-3307}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - taskmanager-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u${DB_USER:-taskuser}", "-p${DB_PASSWORD:-taskpass}"]
+      timeout: 10s
+      interval: 10s
+      retries: 5
+      start_period: 40s
+
+  # Servicio Backend - Aplicación Spring Boot
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: taskmanager-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${DB_NAME:-taskmanager_pro}?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-taskuser}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-taskpass}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: false
+      SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL: true
+      JWT_SECRET: ${JWT_SECRET:-tu_secret_jwt_muy_seguro_con_mas_de_256_bits_aqui_puedes_poner_lo_que_quieras_mas_caracteres}
+      JWT_EXPIRATION_MS: 86400000
+      SERVER_PORT: 8080
+      SERVER_SERVLET_CONTEXT_PATH: /
+      LOGGING_LEVEL_COM_IVAN_TASKMANAGER: INFO
+      LOGGING_LEVEL_ROOT: WARN
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    networks:
+      - taskmanager-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080"]
+      timeout: 10s
+      interval: 15s
+      retries: 5
+      start_period: 60s
+    profiles:
+      - backend
+
+  # Servicio Frontend - Nginx (Opcional)
+  frontend:
+    image: nginx:alpine
+    container_name: taskmanager-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./src/main/resources/static:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - taskmanager-network
+    depends_on:
+      - backend
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      timeout: 10s
+      interval: 15s
+      retries: 3
+      start_period: 10s
+    profiles:
+      - frontend
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  taskmanager-network:
+    driver: bridge

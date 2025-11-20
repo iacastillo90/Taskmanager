@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskManager Pro</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Navbar -->
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+            <div class="container-fluid">
+                <a class="navbar-brand fw-bold" href="#">
+                    <i class="bi bi-check2-square"></i> TaskManager Pro
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    <ul class="navbar-nav ms-auto">
+                        <li class="nav-item" v-if="!isAuthenticated">
+                            <a class="nav-link" href="#" @click="showLoginForm = true; showRegisterForm = false">
+                                Login
+                            </a>
+                        </li>
+                        <li class="nav-item" v-if="!isAuthenticated">
+                            <a class="nav-link" href="#" @click="showRegisterForm = true; showLoginForm = false">
+                                Registrarse
+                            </a>
+                        </li>
+                        <li class="nav-item" v-if="isAuthenticated">
+                            <span class="nav-link">{{ currentUser.username }}</span>
+                        </li>
+                        <li class="nav-item" v-if="isAuthenticated">
+                            <a class="nav-link" href="#" @click.prevent="logout">Logout</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Container -->
+        <div class="container mt-5">
+            <!-- Alerts -->
+            <div v-if="successMessage" class="alert alert-success alert-dismissible fade show" role="alert">
+                {{ successMessage }}
+                <button type="button" class="btn-close" @click="successMessage = ''"></button>
+            </div>
+            <div v-if="errorMessage" class="alert alert-danger alert-dismissible fade show" role="alert">
+                {{ errorMessage }}
+                <button type="button" class="btn-close" @click="errorMessage = ''"></button>
+            </div>
+
+            <!-- Login Form -->
+            <div v-if="showLoginForm && !isAuthenticated" class="row justify-content-center">
+                <div class="col-md-6">
+                    <div class="card shadow">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">Login</h5>
+                        </div>
+                        <div class="card-body">
+                            <form @submit.prevent="login">
+                                <div class="mb-3">
+                                    <label for="loginUsername" class="form-label">Username</label>
+                                    <input 
+                                        type="text" 
+                                        class="form-control" 
+                                        id="loginUsername" 
+                                        v-model="loginForm.username"
+                                        required
+                                    >
+                                </div>
+                                <div class="mb-3">
+                                    <label for="loginPassword" class="form-label">Password</label>
+                                    <input 
+                                        type="password" 
+                                        class="form-control" 
+                                        id="loginPassword" 
+                                        v-model="loginForm.password"
+                                        required
+                                    >
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100" :disabled="isLoading">
+                                    <span v-if="isLoading" class="spinner-border spinner-border-sm me-2"></span>
+                                    {{ isLoading ? 'Cargando...' : 'Login' }}
+                                </button>
+                            </form>
+                            <hr>
+                            <p class="text-center">¿No tienes cuenta? 
+                                <a href="#" @click="showLoginForm = false; showRegisterForm = true">Registrarse</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Register Form -->
+            <div v-if="showRegisterForm && !isAuthenticated" class="row justify-content-center">
+                <div class="col-md-6">
+                    <div class="card shadow">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0">Registrarse</h5>
+                        </div>
+                        <div class="card-body">
+                            <form @submit.prevent="register">
+                                <div class="mb-3">
+                                    <label for="regUsername" class="form-label">Username</label>
+                                    <input 
+                                        type="text" 
+                                        class="form-control" 
+                                        id="regUsername" 
+                                        v-model="registerForm.username"
+                                        required
+                                    >
+                                </div>
+                                <div class="mb-3">
+                                    <label for="regEmail" class="form-label">Email</label>
+                                    <input 
+                                        type="email" 
+                                        class="form-control" 
+                                        id="regEmail" 
+                                        v-model="registerForm.email"
+                                        required
+                                    >
+                                </div>
+                                <div class="mb-3">
+                                    <label for="regFullName" class="form-label">Nombre Completo</label>
+                                    <input 
+                                        type="text" 
+                                        class="form-control" 
+                                        id="regFullName" 
+                                        v-model="registerForm.fullName"
+                                        required
+                                    >
+                                </div>
+                                <div class="mb-3">
+                                    <label for="regPassword" class="form-label">Password</label>
+                                    <input 
+                                        type="password" 
+                                        class="form-control" 
+                                        id="regPassword" 
+                                        v-model="registerForm.password"
+                                        required
+                                    >
+                                </div>
+                                <button type="submit" class="btn btn-success w-100" :disabled="isLoading">
+                                    <span v-if="isLoading" class="spinner-border spinner-border-sm me-2"></span>
+                                    {{ isLoading ? 'Cargando...' : 'Registrarse' }}
+                                </button>
+                            </form>
+                            <hr>
+                            <p class="text-center">¿Ya tienes cuenta? 
+                                <a href="#" @click="showRegisterForm = false; showLoginForm = true">Login</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Task Manager Dashboard -->
+            <div v-if="isAuthenticated">
+                <div class="row mb-4">
+                    <div class="col-md-8">
+                        <h2>Mis Tareas</h2>
+                    </div>
+                    <div class="col-md-4">
+                        <button class="btn btn-primary" @click="showCreateTaskForm = !showCreateTaskForm">
+                            <i class="bi bi-plus-circle"></i> Nueva Tarea
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Create Task Form -->
+                <div v-if="showCreateTaskForm" class="card mb-4 shadow-sm">
+                    <div class="card-header bg-info text-white">
+                        <h6 class="mb-0">Crear Nueva Tarea</h6>
+                    </div>
+                    <div class="card-body">
+                        <form @submit.prevent="createTask">
+                            <div class="mb-3">
+                                <label for="taskTitle" class="form-label">Título</label>
+                                <input 
+                                    type="text" 
+                                    class="form-control" 
+                                    id="taskTitle" 
+                                    v-model="newTask.title"
+                                    placeholder="Ingresa el título de la tarea"
+                                    required
+                                >
+                            </div>
+                            <div class="mb-3">
+                                <label for="taskDescription" class="form-label">Descripción</label>
+                                <textarea 
+                                    class="form-control" 
+                                    id="taskDescription" 
+                                    v-model="newTask.description"
+                                    rows="3"
+                                    placeholder="Descripción opcional"
+                                ></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label for="taskDueDate" class="form-label">Fecha de Vencimiento</label>
+                                <input 
+                                    type="datetime-local" 
+                                    class="form-control" 
+                                    id="taskDueDate" 
+                                    v-model="newTask.dueDate"
+                                >
+                            </div>
+                            <button type="submit" class="btn btn-success" :disabled="isLoading">
+                                <span v-if="isLoading" class="spinner-border spinner-border-sm me-2"></span>
+                                Crear Tarea
+                            </button>
+                            <button type="button" class="btn btn-secondary ms-2" @click="showCreateTaskForm = false">
+                                Cancelar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="mb-3">
+                    <button 
+                        class="btn btn-outline-primary me-2" 
+                        :class="{ active: currentFilter === 'all' }"
+                        @click="setFilter('all')"
+                    >
+                        Todas ({{ tasks.length }})
+                    </button>
+                    <button 
+                        class="btn btn-outline-warning me-2" 
+                        :class="{ active: currentFilter === 'pending' }"
+                        @click="setFilter('pending')"
+                    >
+                        Pendientes ({{ pendingTasks.length }})
+                    </button>
+                    <button 
+                        class="btn btn-outline-success" 
+                        :class="{ active: currentFilter === 'completed' }"
+                        @click="setFilter('completed')"
+                    >
+                        Completadas ({{ completedTasks.length }})
+                    </button>
+                </div>
+
+                <!-- Tasks List -->
+                <div v-if="filteredTasks.length === 0" class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> No hay tareas para mostrar
+                </div>
+
+                <div v-for="task in filteredTasks" :key="task.id" class="card mb-3 shadow-sm task-card">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h6 class="card-title" :class="{ 'text-decoration-line-through': task.completed }">
+                                    {{ task.title }}
+                                </h6>
+                                <p class="card-text text-muted" v-if="task.description">
+                                    {{ task.description }}
+                                </p>
+                                <small class="text-muted" v-if="task.dueDate">
+                                    📅 Vencimiento: {{ formatDate(task.dueDate) }}
+                                </small>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <div class="btn-group" role="group">
+                                    <button 
+                                        v-if="!task.completed"
+                                        class="btn btn-sm btn-success" 
+                                        @click="completeTask(task.id)"
+                                        title="Marcar como completada"
+                                    >
+                                        ✓
+                                    </button>
+                                    <button 
+                                        class="btn btn-sm btn-danger" 
+                                        @click="deleteTask(task.id)"
+                                        title="Eliminar tarea"
+                                    >
+                                        🗑
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vue 3 CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Axios CDN -->
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- API Client -->
+    <script src="js/api.js"></script>
+    <!-- Vue App -->
+    <script src="js/app.js"></script>
+</body>
+</html>
